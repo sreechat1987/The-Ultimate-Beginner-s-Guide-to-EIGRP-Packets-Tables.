@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>The Ultimate Beginner's Guide to EIGRP</title>
+
+  <!-- Google Fonts: Syne (display) + Source Serif 4 (body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    /* ============================================================
+       CSS VARIABLES & RESET
+    ============================================================ */
+    :root {
+      --bg:          #0a0c10;
+      --bg2:         #0f1218;
+      --bg3:         #141920;
+      --surface:     #181e27;
+      --border:      #1e2733;
+      --accent:      #00c2ff;
+      --accent2:     #ff6b35;
+      --accent3:     #7dff8a;
+      --text:        #e2e8f0;
+      --muted:       #7a8a9e;
+      --heading:     #f0f6ff;
+      --tag-bg:      rgba(0,194,255,0.10);
+      --radius:      12px;
+      --font-display:'Syne', sans-serif;
+      --font-body:   'Source Serif 4', Georgia, serif;
+      --font-code:   'JetBrains Mono', monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; font-size: 16px; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      line-height: 1.75;
+      overflow-x: hidden;
+    }
+
+    /* ============================================================
+       SCROLLBAR
+    ============================================================ */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 4px; }
+
+    /* ============================================================
+       NOISE OVERLAY
+    ============================================================ */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.035'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.6;
+    }
+
+    /* ============================================================
+       GRID BACKGROUND
+    ============================================================ */
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,194,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,194,255,0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ============================================================
+       LAYOUT WRAPPER
+    ============================================================ */
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ============================================================
+       HERO / HEADER
+    ============================================================ */
+    header {
+      position: relative;
+      padding: 80px 0 60px;
+      overflow: hidden;
+    }
+
+    /* Glowing orb behind title */
+    header::before {
+      content: '';
+      position: absolute;
+      top: -60px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 600px;
+      height: 300px;
+      background: radial-gradient(ellipse at center, rgba(0,194,255,0.12) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--tag-bg);
+      border: 1px solid rgba(0,194,255,0.25);
+      color: var(--accent);
+      font-family: var(--font-code);
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 5px 14px;
+      border-radius: 100px;
+      margin-bottom: 24px;
+      animation: fadeSlideDown 0.6s ease both;
+    }
+
+    .hero-label::before {
+      content: '';
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 2s ease infinite;
+    }
+
+    @keyframes pulse {
+      0%,100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.7); }
+    }
+
+    h1 {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 5vw, 3.6rem);
+      font-weight: 800;
+      line-height: 1.1;
+      color: var(--heading);
+      letter-spacing: -0.02em;
+      animation: fadeSlideDown 0.7s 0.1s ease both;
+    }
+
+    h1 span.accent { color: var(--accent); }
+    h1 span.accent2 { color: var(--accent2); }
+
+    .hero-desc {
+      margin-top: 20px;
+      max-width: 620px;
+      font-size: 1.05rem;
+      color: var(--muted);
+      font-style: italic;
+      font-weight: 300;
+      animation: fadeSlideDown 0.7s 0.2s ease both;
+    }
+
+    /* Quick nav pills */
+    .hero-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 36px;
+      animation: fadeSlideDown 0.7s 0.3s ease both;
+    }
+
+    .hero-nav a {
+      font-family: var(--font-code);
+      font-size: 0.78rem;
+      text-decoration: none;
+      padding: 7px 16px;
+      border-radius: 100px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      transition: all 0.25s ease;
+      background: var(--surface);
+    }
+
+    .hero-nav a:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--tag-bg);
+    }
+
+    /* ============================================================
+       DIVIDER
+    ============================================================ */
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      margin: 0;
+      opacity: 0.3;
+    }
+
+    /* ============================================================
+       SECTION TITLES
+    ============================================================ */
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 36px;
+    }
+
+    .section-num {
+      font-family: var(--font-code);
+      font-size: 0.75rem;
+      color: var(--accent);
+      border: 1px solid rgba(0,194,255,0.3);
+      padding: 3px 10px;
+      border-radius: 100px;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+    }
+
+    h2 {
+      font-family: var(--font-display);
+      font-size: clamp(1.4rem, 3vw, 2rem);
+      font-weight: 700;
+      color: var(--heading);
+      letter-spacing: -0.02em;
+    }
+
+    h3 {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--heading);
+      margin-bottom: 10px;
+    }
+
+    section { padding: 64px 0; }
+
+    p { margin-bottom: 14px; color: var(--text); font-size: 1rem; }
+
+    /* ============================================================
+       PACKET HEADER CARD
+    ============================================================ */
+    .header-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+      margin-top: 8px;
+    }
+
+    .hfield {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.25s, transform 0.25s;
+    }
+
+    .hfield::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 3px; height: 100%;
+      background: var(--accent);
+      border-radius: 2px 0 0 2px;
+      opacity: 0.6;
+    }
+
+    .hfield:hover {
+      border-color: rgba(0,194,255,0.4);
+      transform: translateY(-2px);
+    }
+
+    .hfield-name {
+      font-family: var(--font-code);
+      font-size: 0.78rem;
+      color: var(--accent);
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+    }
+
+    .hfield p { font-size: 0.92rem; color: var(--muted); margin: 0; }
+
+    /* ============================================================
+       PACKET CARDS
+    ============================================================ */
+    .packets-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 18px;
+    }
+
+    .packet-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+      cursor: default;
+      transition: border-color 0.3s, transform 0.3s, box-shadow 0.3s;
+    }
+
+    .packet-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 80% 20%, rgba(0,194,255,0.06), transparent 60%);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .packet-card:hover {
+      border-color: rgba(0,194,255,0.5);
+      transform: translateY(-4px);
+      box-shadow: 0 16px 40px rgba(0,0,0,0.4);
+    }
+
+    .packet-card:hover::after { opacity: 1; }
+
+    /* accent strip per card type */
+    .packet-card.hello   { --c: #00c2ff; }
+    .packet-card.update  { --c: #7dff8a; }
+    .packet-card.query   { --c: #ff6b35; }
+    .packet-card.reply   { --c: #c97dff; }
+    .packet-card.ack     { --c: #ffd370; }
+
+    .packet-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--c, var(--accent));
+    }
+
+    .packet-icon {
+      font-size: 1.6rem;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .packet-type-badge {
+      display: inline-block;
+      font-family: var(--font-code);
+      font-size: 0.7rem;
+      padding: 2px 10px;
+      border-radius: 100px;
+      background: rgba(255,255,255,0.06);
+      color: var(--c, var(--accent));
+      border: 1px solid currentColor;
+      margin-bottom: 10px;
+      letter-spacing: 0.08em;
+    }
+
+    .packet-card h3 { color: var(--heading); font-size: 1.05rem; }
+
+    .packet-card p { font-size: 0.91rem; color: var(--muted); margin-bottom: 8px; }
+
+    .packet-meta {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .packet-meta-row {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      font-size: 0.86rem;
+    }
+
+    .packet-meta-row .label {
+      font-family: var(--font-code);
+      font-size: 0.72rem;
+      color: var(--c, var(--accent));
+      padding: 1px 8px;
+      border-radius: 100px;
+      border: 1px solid currentColor;
+      white-space: nowrap;
+      margin-top: 1px;
+    }
+
+    .packet-meta-row .val { color: var(--muted); }
+
+    /* ACK note */
+    .ack-note {
+      margin-top: 24px;
+      background: rgba(255,211,112,0.07);
+      border: 1px solid rgba(255,211,112,0.2);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      font-size: 0.92rem;
+      color: #ffd370;
+    }
+
+    /* ============================================================
+       TABLES SECTION
+    ============================================================ */
+    .tables-layout {
+      display: flex;
+      flex-direction: column;
+      gap: 48px;
+    }
+
+    .table-block {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .table-block-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 24px 28px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .table-block-icon {
+      width: 44px; height: 44px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem;
+      flex-shrink: 0;
+    }
+
+    .icon-neighbor  { background: rgba(0,194,255,0.12); }
+    .icon-topology  { background: rgba(125,255,138,0.10); }
+    .icon-routing   { background: rgba(255,107,53,0.10); }
+
+    .table-block-header h3 {
+      font-size: 1.1rem;
+      color: var(--heading);
+      margin: 0;
+    }
+
+    .table-block-header .subtitle {
+      font-size: 0.85rem;
+      color: var(--muted);
+      font-family: var(--font-code);
+      margin-top: 2px;
+    }
+
+    .table-block-body { padding: 28px; }
+
+    .table-block-body p { font-size: 0.95rem; margin-bottom: 20px; }
+
+    /* Command chip */
+    .cmd-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-family: var(--font-code);
+      font-size: 0.85rem;
+      color: var(--accent3);
+      margin-bottom: 24px;
+      position: relative;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+
+    .cmd-chip:hover { border-color: var(--accent3); }
+
+    .cmd-chip .copy-btn {
+      margin-left: auto;
+      font-size: 0.7rem;
+      color: var(--muted);
+      padding: 2px 8px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      cursor: pointer;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-code);
+      transition: all 0.2s;
+    }
+
+    .cmd-chip .copy-btn:hover { color: var(--accent3); border-color: var(--accent3); }
+
+    /* Fields table */
+    .fields-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    .fields-table th {
+      font-family: var(--font-code);
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg3);
+    }
+
+    .fields-table td {
+      padding: 12px 14px;
+      vertical-align: top;
+      border-bottom: 1px solid rgba(30,39,51,0.8);
+      color: var(--text);
+    }
+
+    .fields-table tr:last-child td { border-bottom: none; }
+
+    .fields-table tr:hover td { background: rgba(0,194,255,0.03); }
+
+    .field-name {
+      font-family: var(--font-code);
+      color: var(--accent);
+      font-size: 0.82rem;
+      white-space: nowrap;
+    }
+
+    .fields-table td:last-child { color: var(--muted); font-size: 0.88rem; }
+
+    /* "tip" callout */
+    .tip {
+      display: flex;
+      gap: 12px;
+      margin-top: 16px;
+      background: rgba(125,255,138,0.06);
+      border: 1px solid rgba(125,255,138,0.18);
+      border-radius: 10px;
+      padding: 14px 18px;
+      font-size: 0.88rem;
+      color: #a7ffb0;
+    }
+
+    .tip-icon { font-size: 1rem; flex-shrink: 0; margin-top: 2px; }
+
+    /* ============================================================
+       KEY TERMS
+    ============================================================ */
+    .terms-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .term-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      transition: border-color 0.2s;
+    }
+
+    .term-card:hover { border-color: rgba(0,194,255,0.35); }
+
+    .term-name {
+      font-family: var(--font-code);
+      font-size: 0.78rem;
+      color: var(--accent2);
+      margin-bottom: 6px;
+      letter-spacing: 0.06em;
+    }
+
+    .term-card p { font-size: 0.88rem; color: var(--muted); margin: 0; }
+
+    /* ============================================================
+       VERIFICATION SECTION
+    ============================================================ */
+    .cmds-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+      gap: 18px;
+    }
+
+    .cmd-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      transition: border-color 0.25s, transform 0.25s;
+    }
+
+    .cmd-card:hover {
+      border-color: rgba(0,194,255,0.4);
+      transform: translateY(-2px);
+    }
+
+    .cmd-card-top {
+      background: var(--bg3);
+      padding: 14px 18px;
+      font-family: var(--font-code);
+      font-size: 0.82rem;
+      color: var(--accent3);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .cmd-card-top span.dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent3);
+      display: inline-block;
+      animation: pulse 2s infinite;
+    }
+
+    .cmd-card-body { padding: 18px 20px; }
+    .cmd-card-body h3 { font-size: 1rem; margin-bottom: 8px; }
+    .cmd-card-body p { font-size: 0.9rem; color: var(--muted); margin: 0; }
+
+    .warning-box {
+      margin-top: 10px;
+      background: rgba(255,107,53,0.07);
+      border: 1px solid rgba(255,107,53,0.2);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.84rem;
+      color: #ff9a72;
+    }
+
+    /* ============================================================
+       SUMMARY CHECKLIST
+    ============================================================ */
+    .checklist-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 16px;
+    }
+
+    .check-item {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      transition: border-color 0.2s;
+    }
+
+    .check-item:hover { border-color: rgba(0,194,255,0.3); }
+
+    .check-box {
+      width: 22px; height: 22px;
+      border-radius: 6px;
+      border: 2px solid var(--accent);
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--accent);
+      font-size: 0.8rem;
+      margin-top: 1px;
+    }
+
+    .check-item .text strong {
+      font-family: var(--font-display);
+      color: var(--heading);
+      font-weight: 700;
+    }
+
+    .check-item .text { font-size: 0.92rem; color: var(--muted); }
+
+    /* ============================================================
+       FOOTER
+    ============================================================ */
+    footer {
+      position: relative;
+      margin-top: 48px;
+      padding: 48px 0 40px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      overflow: hidden;
+    }
+
+    footer::before {
+      content: '';
+      position: absolute;
+      bottom: -40px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 400px; height: 160px;
+      background: radial-gradient(ellipse, rgba(0,194,255,0.08), transparent 70%);
+      pointer-events: none;
+    }
+
+    .footer-logo {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.5rem;
+      color: var(--heading);
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+
+    .footer-logo span { color: var(--accent); }
+
+    .footer-author {
+      /* Britannica-style serif for the author credit */
+      font-family: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, 'Times New Roman', Times, serif;
+      font-size: 1.05rem;
+      color: var(--muted);
+      font-style: italic;
+      letter-spacing: 0.04em;
+    }
+
+    .footer-author strong {
+      color: var(--accent);
+      font-style: normal;
+      font-weight: 600;
+    }
+
+    .footer-copy {
+      margin-top: 18px;
+      font-family: var(--font-code);
+      font-size: 0.72rem;
+      color: #3a4a5e;
+      letter-spacing: 0.08em;
+    }
+
+    /* ============================================================
+       ANIMATIONS
+    ============================================================ */
+    @keyframes fadeSlideDown {
+      from { opacity: 0; transform: translateY(-16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.55s ease, transform 0.55s ease;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ============================================================
+       RESPONSIVE
+    ============================================================ */
+    @media (max-width: 640px) {
+      h1 { font-size: 2rem; }
+      .cmds-grid { grid-template-columns: 1fr; }
+      .checklist-grid { grid-template-columns: 1fr; }
+      .packets-grid { grid-template-columns: 1fr; }
+      .header-grid { grid-template-columns: 1fr; }
+      .terms-grid { grid-template-columns: 1fr 1fr; }
+      section { padding: 40px 0; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Background grid -->
+  <div class="grid-bg" aria-hidden="true"></div>
+
+  <div class="wrapper">
+
+    <!-- ============================================================
+         HERO HEADER
+    ============================================================ -->
+    <header>
+      <div class="hero-label">EIGRP // Networking Protocol Guide</div>
+      <h1>The Ultimate Beginner's<br>Guide to <span class="accent">EIGRP</span> <span class="accent2">Packets</span><br>& Tables</h1>
+      <p class="hero-desc">
+        Think of EIGRP as a group of postmen figuring out the fastest mail routes across a city — talking to each other using <em>Packets</em> and writing down what they learn in <em>Tables</em>.
+      </p>
+      <nav class="hero-nav" aria-label="Quick navigation">
+        <a href="#part1">Packet Header</a>
+        <a href="#part2">5 Packet Types</a>
+        <a href="#part3">3 Tables</a>
+        <a href="#part4">Troubleshooting</a>
+        <a href="#summary">Summary</a>
+      </nav>
+    </header>
+
+    <div class="divider"></div>
+
+    <!-- ============================================================
+         PART 1 — PACKET HEADER
+    ============================================================ -->
+    <section id="part1">
+      <div class="section-header reveal">
+        <span class="section-num">Part 01</span>
+        <h2>The EIGRP Packet Header</h2>
+      </div>
+      <p class="reveal" style="max-width:680px; margin-bottom: 28px;">
+        Before looking at the specific messages EIGRP routers send, we need to understand the <strong>"envelope"</strong> that carries those messages. Every EIGRP packet contains a standard header — here's what's written on the envelope:
+      </p>
+
+      <div class="header-grid">
+
+        <div class="hfield reveal">
+          <div class="hfield-name">Version</div>
+          <p>Identifies the EIGRP version in use (usually Version 2).</p>
+        </div>
+
+        <div class="hfield reveal">
+          <div class="hfield-name">Opcode (Operation Code)</div>
+          <p>A number that tells the receiving router the packet type. E.g., 1 = Update, 3 = Query, 4 = Reply, 5 = Hello.</p>
+        </div>
+
+        <div class="hfield reveal">
+          <div class="hfield-name">Checksum</div>
+          <p>Acts like a spell-checker. The receiving router uses this to verify the packet wasn't corrupted in transit.</p>
+        </div>
+
+        <div class="hfield reveal">
+          <div class="hfield-name">Flags</div>
+          <p>Special indicators — for example, the "Init" flag is set when two routers are forming a new relationship.</p>
+        </div>
+
+        <div class="hfield reveal">
+          <div class="hfield-name">Sequence Number</div>
+          <p>A unique tracking number given to packets that require a reply (like an Update or Query). Keeps the conversation in order.</p>
+        </div>
+
+        <div class="hfield reveal">
+          <div class="hfield-name">Acknowledgment (Ack) Number</div>
+          <p>If Router A sends Seq# 100, Router B replies with Ack# 100 — meaning "I got packet 100!"</p>
+        </div>
+
+        <div class="hfield reveal">
+          <div class="hfield-name">Virtual Router ID (VRID)</div>
+          <p>Used in advanced setups to identify which virtual router the packet belongs to.</p>
+        </div>
+
+        <div class="hfield reveal">
+          <div class="hfield-name">Autonomous System (AS) Number</div>
+          <p>The "Team Number." Routers will only talk to each other if they share the exact same AS number.</p>
+        </div>
+
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- ============================================================
+         PART 2 — 5 PACKET TYPES
+    ============================================================ -->
+    <section id="part2">
+      <div class="section-header reveal">
+        <span class="section-num">Part 02</span>
+        <h2>The 5 Types of EIGRP Packets</h2>
+      </div>
+      <p class="reveal" style="max-width:680px; margin-bottom: 32px;">
+        EIGRP uses five types of messages to keep the network running smoothly.
+      </p>
+
+      <div class="packets-grid">
+
+        <!-- Hello -->
+        <div class="packet-card hello reveal">
+          <span class="packet-icon">👋</span>
+          <div class="packet-type-badge">Opcode 5 · Hello</div>
+          <h3>Hello Packet</h3>
+          <p><strong>What it is:</strong> A simple "Hi, are you there?" message. Routers send these constantly to discover neighbors and verify existing ones are still alive.</p>
+          <div class="packet-meta">
+            <div class="packet-meta-row">
+              <span class="label">Contents</span>
+              <span class="val">AS Number, Hold Time (countdown before neighbor is considered dead), and K-Values (formula for route speed calculation). K-Values and AS numbers must match.</span>
+            </div>
+            <div class="packet-meta-row">
+              <span class="label">Sent via</span>
+              <span class="val">Multicast — sent to all routers on the link.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Update -->
+        <div class="packet-card update reveal">
+          <span class="packet-icon">📬</span>
+          <div class="packet-type-badge">Opcode 1 · Update</div>
+          <h3>Update Packet</h3>
+          <p><strong>What it is:</strong> The "Information" message. When a router discovers a new neighbor or a new network, it sends an Update to share its routing information.</p>
+          <div class="packet-meta">
+            <div class="packet-meta-row">
+              <span class="label">Contents</span>
+              <span class="val">Network destination addresses, subnet masks, and metric info (Bandwidth, Delay, Reliability, Load) used to calculate the best path.</span>
+            </div>
+            <div class="packet-meta-row">
+              <span class="label">Sent via</span>
+              <span class="val">Multicast (to all EIGRP routers) or Unicast (to one specific router).</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Query -->
+        <div class="packet-card query reveal">
+          <span class="packet-icon">🆘</span>
+          <div class="packet-type-badge">Opcode 3 · Query</div>
+          <h3>Query Packet</h3>
+          <p><strong>What it is:</strong> The "Help me!" message. If a router loses its best path and has no backup, it broadcasts a Query asking: "Does anyone know another way to this network?"</p>
+          <div class="packet-meta">
+            <div class="packet-meta-row">
+              <span class="label">Contents</span>
+              <span class="val">The exact IP network that was lost.</span>
+            </div>
+            <div class="packet-meta-row">
+              <span class="label">Sent via</span>
+              <span class="val">Multicast.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Reply -->
+        <div class="packet-card reply reveal">
+          <span class="packet-icon">💬</span>
+          <div class="packet-type-badge">Opcode 4 · Reply</div>
+          <h3>Reply Packet</h3>
+          <p><strong>What it is:</strong> The answer to a Query packet. The neighbor responds: "Yes, I know another way" — or "No, I don't know a route either."</p>
+          <div class="packet-meta">
+            <div class="packet-meta-row">
+              <span class="label">Contents</span>
+              <span class="val">Routing info for the requested network (or an empty metric if the route is unknown).</span>
+            </div>
+            <div class="packet-meta-row">
+              <span class="label">Sent via</span>
+              <span class="val">Unicast — sent directly back to the router that asked.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ACK -->
+        <div class="packet-card ack reveal">
+          <span class="packet-icon">✅</span>
+          <div class="packet-type-badge">ACK</div>
+          <h3>Acknowledgment (ACK) Packet</h3>
+          <p><strong>What it is:</strong> The "Delivery Receipt." It's a Hello packet with no data inside — just an Acknowledgment Number telling the sender: "I received your Update/Query/Reply."</p>
+          <div class="packet-meta">
+            <div class="packet-meta-row">
+              <span class="label">Contents</span>
+              <span class="val">Just the Header with the Ack Number filled in.</span>
+            </div>
+            <div class="packet-meta-row">
+              <span class="label">Sent via</span>
+              <span class="val">Unicast.</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Important note about ACK requirement -->
+      <div class="ack-note reveal" style="margin-top: 24px;">
+        <strong>📌 Note:</strong> Hello and ACK packets do <strong>not</strong> require an acknowledgment. <strong>Updates, Queries, and Replies DO require an ACK.</strong>
+      </div>
+
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- ============================================================
+         PART 3 — 3 TABLES
+    ============================================================ -->
+    <section id="part3">
+      <div class="section-header reveal">
+        <span class="section-num">Part 03</span>
+        <h2>The 3 EIGRP Tables</h2>
+      </div>
+      <p class="reveal" style="max-width:680px; margin-bottom: 36px;">
+        EIGRP uses three tables to organize its knowledge. Think of them as a <strong>Contacts List</strong>, a <strong>Full City Map</strong>, and a <strong>GPS</strong>.
+      </p>
+
+      <div class="tables-layout">
+
+        <!-- TABLE 1 — Neighbor Table -->
+        <div class="table-block reveal">
+          <div class="table-block-header">
+            <div class="table-block-icon icon-neighbor">📒</div>
+            <div>
+              <h3>1. The Neighbor Table</h3>
+              <div class="subtitle">The Contacts List</div>
+            </div>
+          </div>
+          <div class="table-block-body">
+            <p>Stores a list of directly connected routers that have agreed to be EIGRP neighbors. If a router is not in this table, EIGRP will <strong>not</strong> share routes with it.</p>
+
+            <div class="cmd-chip" onclick="copyCmd(this, 'Router# show ip eigrp neighbors')">
+              <span>Router# show ip eigrp neighbors</span>
+              <button class="copy-btn">copy</button>
+            </div>
+
+            <h3 style="margin-bottom:14px; font-size:0.95rem; color:var(--muted); font-family:var(--font-code); font-weight:400; text-transform:uppercase; letter-spacing:0.08em;">Output Fields</h3>
+            <table class="fields-table">
+              <thead>
+                <tr><th>Field</th><th>Description</th></tr>
+              </thead>
+              <tbody>
+                <tr><td class="field-name">H (Handle)</td><td>The order in which the neighbor was discovered (0 = first, 1 = second, etc.).</td></tr>
+                <tr><td class="field-name">Address</td><td>The IP address of the neighbor router.</td></tr>
+                <tr><td class="field-name">Interface</td><td>The local port on our router connected to the neighbor (e.g., GigabitEthernet0/0).</td></tr>
+                <tr><td class="field-name">Hold (Hold Time)</td><td>A countdown timer (usually starts at 15 seconds). If it hits 0, the neighbor is considered dead. Resets on every Hello received.</td></tr>
+                <tr><td class="field-name">Uptime</td><td>How long this router has been our neighbor (HH:MM:SS).</td></tr>
+                <tr><td class="field-name">SRTT</td><td>Smooth Round Trip Time — time in ms to send a packet and get an ACK back.</td></tr>
+                <tr><td class="field-name">RTO</td><td>Retransmission Timeout — how long to wait for an ACK before resending a packet.</td></tr>
+                <tr><td class="field-name">Q Cnt</td><td>Queue Count — packets waiting to be sent. Should always be 0. A higher value means congestion or a broken link.</td></tr>
+                <tr><td class="field-name">Seq Num</td><td>The sequence number of the last packet received from this neighbor.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TABLE 2 — Topology Table -->
+        <div class="table-block reveal">
+          <div class="table-block-header">
+            <div class="table-block-icon icon-topology">🗺️</div>
+            <div>
+              <h3>2. The Topology Table</h3>
+              <div class="subtitle">The Full City Map</div>
+            </div>
+          </div>
+          <div class="table-block-body">
+            <p>Holds every single route the router learned from its neighbors — including both <strong>best paths</strong> and <strong>backup paths</strong>.</p>
+
+            <h3 style="margin-bottom:12px; font-size:0.9rem; color:var(--muted); font-family:var(--font-code); font-weight:400; text-transform:uppercase; letter-spacing:0.08em;">Key Terms</h3>
+            <div class="terms-grid" style="margin-bottom: 24px;">
+              <div class="term-card">
+                <div class="term-name">Feasible Distance (FD)</div>
+                <p>The total cost to reach the destination network from this router.</p>
+              </div>
+              <div class="term-card">
+                <div class="term-name">Reported / Advertised Distance (RD/AD)</div>
+                <p>The cost to reach the destination from the neighbor's perspective.</p>
+              </div>
+              <div class="term-card">
+                <div class="term-name">Successor</div>
+                <p>The absolute best path. Gets installed into the Routing Table.</p>
+              </div>
+              <div class="term-card">
+                <div class="term-name">Feasible Successor</div>
+                <p>A valid, loop-free backup path, ready to activate if the Successor fails.</p>
+              </div>
+            </div>
+
+            <div class="cmd-chip" onclick="copyCmd(this, 'Router# show ip eigrp topology')">
+              <span>Router# show ip eigrp topology</span>
+              <button class="copy-btn">copy</button>
+            </div>
+
+            <h3 style="margin-bottom:14px; font-size:0.95rem; color:var(--muted); font-family:var(--font-code); font-weight:400; text-transform:uppercase; letter-spacing:0.08em;">Output Fields</h3>
+            <table class="fields-table">
+              <thead>
+                <tr><th>Field</th><th>Description</th></tr>
+              </thead>
+              <tbody>
+                <tr><td class="field-name">P / A</td><td><strong>P (Passive)</strong> = route is good and working. <strong>A (Active)</strong> = route is broken; router is sending Queries to find a fix. Remember: <em>Passive = Positive, Active = Awful!</em></td></tr>
+                <tr><td class="field-name">Destination Network</td><td>The IP network (e.g., 192.168.2.0/24).</td></tr>
+                <tr><td class="field-name">Successors</td><td>How many "best paths" exist to this destination.</td></tr>
+                <tr><td class="field-name">FD is...</td><td>The Feasible Distance (total cost) of the best route.</td></tr>
+                <tr><td class="field-name">via [Neighbor IP] (FD/RD)</td><td>The next-hop router, followed by the total distance (FD) and the neighbor's own distance (RD) in brackets.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TABLE 3 — Routing Table -->
+        <div class="table-block reveal">
+          <div class="table-block-header">
+            <div class="table-block-icon icon-routing">🧭</div>
+            <div>
+              <h3>3. The Routing Table</h3>
+              <div class="subtitle">The GPS</div>
+            </div>
+          </div>
+          <div class="table-block-body">
+            <p>Takes only the absolute best routes (the Successors) from the Topology Table and uses them to actually <strong>forward data traffic</strong>.</p>
+
+            <div class="cmd-chip" onclick="copyCmd(this, 'Router# show ip route eigrp')">
+              <span>Router# show ip route eigrp</span>
+              <button class="copy-btn">copy</button>
+            </div>
+
+            <table class="fields-table">
+              <thead>
+                <tr><th>Field</th><th>Description</th></tr>
+              </thead>
+              <tbody>
+                <tr><td class="field-name">D</td><td>Indicates the route was learned via EIGRP. "D" stands for <strong>DUAL</strong> — the algorithm EIGRP uses to calculate loop-free paths.</td></tr>
+                <tr><td class="field-name">Destination IP</td><td>The network address (e.g., 10.1.1.0/24).</td></tr>
+                <tr><td class="field-name">[90/307200]</td><td>First number (90) = Administrative Distance (EIGRP's trustworthiness score). Second number (307200) = Metric (total cost / FD).</td></tr>
+                <tr><td class="field-name">via [IP Address]</td><td>The neighbor router to send the data to (next-hop).</td></tr>
+                <tr><td class="field-name">Time</td><td>How long this route has been in the table.</td></tr>
+                <tr><td class="field-name">Interface</td><td>The port the router will push the data out of.</td></tr>
+              </tbody>
+            </table>
+
+            <div class="tip">
+              <span class="tip-icon">💡</span>
+              <span>The Routing Table only holds <strong>Successors</strong>. Feasible Successors stay in the Topology Table as ready standby routes — not visible here unless they become the new best path.</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- ============================================================
+         PART 4 — VERIFICATION & TROUBLESHOOTING
+    ============================================================ -->
+    <section id="part4">
+      <div class="section-header reveal">
+        <span class="section-num">Part 04</span>
+        <h2>Verification &amp; Troubleshooting Commands</h2>
+      </div>
+      <p class="reveal" style="max-width:680px; margin-bottom: 32px;">
+        When EIGRP breaks, these are the commands you use to figure out why.
+      </p>
+
+      <div class="cmds-grid">
+
+        <div class="cmd-card reveal">
+          <div class="cmd-card-top">
+            <span class="dot"></span>
+            debug ip eigrp packet
+          </div>
+          <div class="cmd-card-body">
+            <h3>Real-Time Packet Monitor</h3>
+            <p>Shows EIGRP packets (Hellos, Updates, etc.) entering and leaving the router in real-time. If you see Hellos going out but none coming in, the connection or the neighbor router is down.</p>
+            <div class="warning-box">⚠️ Only use in practice labs or with caution in production — it can overwhelm the router with text output.</div>
+          </div>
+        </div>
+
+        <div class="cmd-card reveal">
+          <div class="cmd-card-top">
+            <span class="dot"></span>
+            show ip protocols
+          </div>
+          <div class="cmd-card-body">
+            <h3>Protocol Settings Overview</h3>
+            <p>Displays all routing protocol settings on the router — the AS Number, the K-Values, and which networks are being advertised. If two routers have different AS numbers or K-Values, they will never become neighbors. This command helps you spot those mismatches and typos.</p>
+          </div>
+        </div>
+
+        <div class="cmd-card reveal">
+          <div class="cmd-card-top">
+            <span class="dot"></span>
+            show ip eigrp interfaces
+          </div>
+          <div class="cmd-card-body">
+            <h3>EIGRP-Enabled Interfaces</h3>
+            <p>Lists only the interfaces that have EIGRP enabled on them. If an interface you expected to send EIGRP Hellos doesn't appear here, it means you forgot to add the <strong>network</strong> command for that interface in the configuration.</p>
+          </div>
+        </div>
+
+        <div class="cmd-card reveal">
+          <div class="cmd-card-top">
+            <span class="dot"></span>
+            show ip eigrp traffic
+          </div>
+          <div class="cmd-card-body">
+            <h3>Packet Scorecard</h3>
+            <p>Gives a scorecard of how many Hellos, Updates, Queries, Replies, and ACKs the router has sent and received. If the <strong>"Queries sent"</strong> number is climbing rapidly, your network is unstable — routes keep dropping and the router keeps crying out for help.</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- ============================================================
+         SUMMARY CHECKLIST
+    ============================================================ -->
+    <section id="summary">
+      <div class="section-header reveal">
+        <span class="section-num">Summary</span>
+        <h2>Beginner's Checklist</h2>
+      </div>
+
+      <div class="checklist-grid">
+
+        <div class="check-item reveal">
+          <div class="check-box">✓</div>
+          <div class="text"><strong>Hello Packets</strong> — Discover and maintain neighbors. Must match AS Number and K-Values.</div>
+        </div>
+
+        <div class="check-item reveal">
+          <div class="check-box">✓</div>
+          <div class="text"><strong>Update Packets</strong> — Share routing information with neighbors (new networks, metric data).</div>
+        </div>
+
+        <div class="check-item reveal">
+          <div class="check-box">✓</div>
+          <div class="text"><strong>Query Packets</strong> — Ask neighbors for help when a route is lost and no backup exists.</div>
+        </div>
+
+        <div class="check-item reveal">
+          <div class="check-box">✓</div>
+          <div class="text"><strong>Reply Packets</strong> — Answer a Query with an alternate route, or confirm the route is unknown.</div>
+        </div>
+
+        <div class="check-item reveal">
+          <div class="check-box">✓</div>
+          <div class="text"><strong>ACK Packets</strong> — Confirm receipt of Updates, Queries, and Replies.</div>
+        </div>
+
+        <div class="check-item reveal">
+          <div class="check-box">✓</div>
+          <div class="text"><strong>Neighbor Table</strong> — "Who am I directly connected to?" <code style="font-size:0.8em; color:var(--accent); font-family:var(--font-code);">show ip eigrp neighbors</code></div>
+        </div>
+
+        <div class="check-item reveal">
+          <div class="check-box">✓</div>
+          <div class="text"><strong>Topology Table</strong> — "What are all possible paths everywhere?" <code style="font-size:0.8em; color:var(--accent3); font-family:var(--font-code);">show ip eigrp topology</code></div>
+        </div>
+
+        <div class="check-item reveal">
+          <div class="check-box">✓</div>
+          <div class="text"><strong>Routing Table</strong> — "What is the absolute fastest path?" <code style="font-size:0.8em; color:var(--accent2); font-family:var(--font-code);">show ip route eigrp</code></div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============================================================
+         FOOTER
+    ============================================================ -->
+    <footer>
+      <div class="footer-logo">EIGRP <span>Guide</span></div>
+      <!-- Author credit in Britannia-style serif (Palatino / Book Antiqua) -->
+      <div class="footer-author">Article written by <strong>Dev</strong></div>
+      <div class="footer-copy">© 2025 · Enhanced Interior Gateway Routing Protocol · Beginner's Reference</div>
+    </footer>
+
+  </div><!-- /wrapper -->
+
+  <!-- ============================================================
+       JAVASCRIPT — Scroll reveal + copy commands
+  ============================================================ -->
+  <script>
+    // ─── Scroll Reveal ────────────────────────────────────────────
+    const revealEls = document.querySelectorAll('.reveal');
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry, i) => {
+        if (entry.isIntersecting) {
+          // Stagger siblings slightly for a cascade effect
+          const siblings = [...entry.target.parentElement.querySelectorAll('.reveal:not(.visible)')];
+          const delay = siblings.indexOf(entry.target) * 60;
+          setTimeout(() => {
+            entry.target.classList.add('visible');
+          }, delay);
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+
+    revealEls.forEach(el => observer.observe(el));
+
+    // ─── Copy Command ─────────────────────────────────────────────
+    function copyCmd(el, text) {
+      const btn = el.querySelector('.copy-btn');
+      navigator.clipboard.writeText(text).then(() => {
+        btn.textContent = 'copied!';
+        btn.style.color = 'var(--accent3)';
+        btn.style.borderColor = 'var(--accent3)';
+        setTimeout(() => {
+          btn.textContent = 'copy';
+          btn.style.color = '';
+          btn.style.borderColor = '';
+        }, 2000);
+      }).catch(() => {
+        btn.textContent = 'error';
+        setTimeout(() => { btn.textContent = 'copy'; }, 1500);
+      });
+    }
+  </script>
+
+</body>
+</html>
